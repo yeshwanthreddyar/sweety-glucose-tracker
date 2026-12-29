@@ -3,6 +3,31 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start the Compose stack
+        run: |
+          echo "DEMO_PASSWORD=$(openssl rand -hex 20)" >> "$GITHUB_ENV"
+          echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          docker compose config --quiet
+          docker compose build
+      - name: Check startup, migrations and sample data
+        run: |
+          docker compose up -d --wait
+          docker compose ps
+          docker compose exec -T api npm run migrate
+          docker compose exec -T api npm run seed
+      - name: Exercise the web app through Nginx
+        run: node scripts/compose-check.mjs
+      - name: Check the Redis reminder scheduler
+        run: docker compose exec -T redis redis-cli ZSCORE bull:sweety-daily:repeat evening | grep -E '^[0-9]+$'
+      - if: failure()
+        run: docker compose logs --tail 60
+      - if: always()
+        run: docker compose down -v
   test:
     runs-on: ubuntu-latest
     services:
