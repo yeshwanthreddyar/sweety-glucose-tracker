@@ -1,0 +1,271 @@
+[data-scene="Morning"],
+.next.Morning {
+  --sky: linear-gradient(148deg, #ffe0c4, #fff1cd 43%, #ffdbbb 79%, #f3ccd1);
+  --halo: #ffbc59;
+  --hero: linear-gradient(116deg, #fffef5ec, #ffe9bad6 66%, #ffcaa882);
+  --hue: -22deg;
+}
+[data-scene="Day"],
+.next.Day {
+  --sky: linear-gradient(160deg, #87c9ff, #c8eeff 60%, #e3f5ff);
+  --halo: #9ae4ff;
+  --hero: linear-gradient(115deg, #f6ffffe8, #bde9ffcc 70%, #cddaff88);
+  --hue: 16deg;
+}
+[data-scene="Sunset"],
+.next.Sunset {
+  --sky: linear-gradient(#9483ce, #fb978b 52%, #ffce78 85%, #e4a48b);
+  --halo: #ff9675;
+  --hero: linear-gradient(115deg, #fff7effa, #ffdfc3dd 56%, #f8bdd6b0);
+  --hue: 54deg;
+  --glass: #fffaf4d9;
+}
+[data-scene="Night"],
+.next.Night {
+  --sky: linear-gradient(125deg, #192450, #090f29 72%, #11153d);
+  --halo: #aea2ff;
+  --hue: 32deg;
+  --shadow: 0 9px 30px #02081133, inset 0 1px 10px #c3deff09;
+}
+body {
+  isolation: isolate;
+}
+.sky {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--sky);
+  z-index: -1;
+}
+.next {
+  position: absolute;
+  z-index: 0;
+}
+.orb {
+  position: absolute;
+  right: 4%;
+  top: 10%;
+  width: clamp(74px, 9vw, 150px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #fffdeb, #ffcf70);
+  box-shadow:
+    0 0 50px 22px #ffe091aa,
+    0 0 130px 66px #fff1bc88;
+}
+[data-scene="Day"] .orb {
+  background: #fffde5;
+  box-shadow: 0 0 60px 25px #fffedecc;
+}
+[data-scene="Sunset"] .orb {
+  top: 65%;
+  background: linear-gradient(#fff5bc, #ff9c47);
+}
+[data-scene="Night"] .orb {
+  background: none;
+  box-shadow: inset -24px -12px 1px #fff9d5;
+  filter: drop-shadow(0 0 18px #c5dbff88);
+  rotate: 18deg;
+}
+.sky i {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 9px white;
+  animation: twinkle 4s ease-in-out infinite alternate;
+}
+.sky i:nth-child(odd) {
+  width: 1px;
+  height: 1px;
+}
+@keyframes twinkle {
+  from {
+    opacity: 0.22;
+  }
+  to {
+    opacity: 0.94;
+  }
+}
+.cloud {
+  position: absolute;
+  top: 22%;
+  left: -3%;
+  width: 240px;
+  height: 62px;
+  border-radius: 90px;
+  background: white;
+  filter: blur(8px);
+  opacity: 0.42;
+  animation: drift 36s ease-in-out infinite alternate;
+}
+.cloud:before,
+.cloud:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 14%;
+  width: 38%;
+  aspect-ratio: 1;
+  background: white;
+  border-radius: 50%;
+}
+.cloud:after {
+  left: 37%;
+  width: 52%;
+}
+.c1 {
+  top: 68%;
+  left: 76%;
+  scale: 1.45;
+  animation-delay: -16s;
+}
+.c2 {
+  top: 45%;
+  left: 35%;
+  scale: 0.7;
+  animation-delay: -24s;
+}
+[data-scene="Day"] .cloud {
+  filter: blur(3px);
+  opacity: 0.66;
+}
+[data-scene="Sunset"] .cloud {
+  opacity: 0.18;
+  scale: 1.6 0.42;
+}
+@keyframes drift {
+  to {
+    transform: translateX(14vw);
+  }
+}
+.floating {
+  filter: hue-rotate(var(--hue)) drop-shadow(0 14px 24px var(--halo));
+}
+.blob {
+  background: linear-gradient(
+    145deg,
+    #ffffff50,
+    color-mix(in srgb, var(--halo) 18%, transparent)
+  );
+}
+.scene-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+}
+.scene-control select {
+  appearance: none;
+  border-radius: 14px;
+  background: var(--field);
+  padding: 10px 23px 10px 33px;
+  cursor: pointer;
+}
+.scene-control option {
+  background: var(--panel);
+}
+.scene-control svg {
+  position: absolute;
+  pointer-events: none;
+  left: 10px;
+}
+.scene-control svg:last-child {
+  right: 6px;
+  left: auto;
+}
+main.wrap {
+  padding-bottom: 100px;
+}
+@media (max-width: 760px) {
+  .scene-control select {
+    font-size: 12px;
+    width: 90px;
+    padding: 9px 14px 9px 23px;
+  }
+  .scene-control svg {
+    left: 4px;
+    width: 14px;
+  }
+  .scene-control svg:last-child {
+    right: 2px;
+  }
+  .avatar {
+    display: none;
+  }
+  .orb {
+    right: -8px;
+    top: 12%;
+  }
+  .hero h1 {
+    font-size: 22px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glass,
+  header,
+  form,
+  input,
+  .scene-control select,
+  .entry,
+  .avatar,
+  .icon,
+  .switch button,
+  .ring,
+  .tick {
+    transition:
+      background-color 0.55s ease,
+      color 0.55s ease,
+      border-color 0.55s ease,
+      box-shadow 0.35s ease;
+  }
+  .hero,
+  .auth section {
+    background: var(--glass);
+  }
+  .hero:before,
+  .auth section:before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      105deg,
+      transparent 5%,
+      color-mix(in srgb, var(--halo) 48%, transparent)
+    );
+    pointer-events: none;
+  }
+  .floating {
+    transition: filter 0.8s ease;
+  }
+  .orb {
+    animation: arrive 0.85s ease-out;
+  }
+  @keyframes arrive {
+    from {
+      margin-top: -18px;
+    }
+    to {
+      margin-top: 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cloud,
+  .sky i {
+    animation: none;
+  }
+  .next {
+    opacity: 0 !important;
+  }
+  .orb {
+    transform: none !important;
+  }
+  .tile {
+    transform: none !important;
+  }
+}
