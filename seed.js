@@ -1,6 +1,6 @@
 import { connect } from "./db.js";
 import bcrypt from "bcryptjs";
-import { iso, currentSlot } from "./domain.js";
+import { iso } from "./domain.js";
 const password = process.env.DEMO_PASSWORD;
 if (!password || password.length < 8 || Buffer.byteLength(password) > 72)
   throw Error("Set DEMO_PASSWORD (8 characters minimum, 72 bytes maximum)");
@@ -15,20 +15,16 @@ try {
   if (!user) throw Error("Demo account already exists");
   const params = [user.id],
     tuples = [];
-  for (let i = 0; i < 62; i++) {
-    const date = new Date();
+  const today = new Date();
+  for (let i = 1; i < 62; i++) {
+    const date = new Date(today);
     date.setDate(date.getDate() - i);
-    for (
-      let slot = 0;
-      slot < (i ? 4 : Math.max(0, currentSlot(date)));
-      slot++
-    ) {
+    for (let slot = 0; slot < 4; slot++) {
       const n = params.length;
       params.push(
         iso(date),
         slot,
-        [94, 138, 122, 130][slot] +
-          Math.round(13 * Math.sin(i * 3.7 + slot) * Math.min(i, 1)),
+        [94, 138, 122, 130][slot] + Math.round(13 * Math.sin(i * 3.7 + slot)),
       );
       tuples.push(`($1,$${n + 1},$${n + 2},$${n + 3})`);
     }

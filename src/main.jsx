@@ -16,7 +16,7 @@ import Editor from "./readings/Editor";
 import Dashboard from "./readings/Dashboard";
 import Reports, { Controls } from "./reports/Reports";
 import { session, report, logout, weekly } from "./service";
-import { iso } from "../domain";
+import { useReadingWindow } from "./readings/useWindow";
 function Skeleton() {
   return (
     <div
@@ -36,6 +36,7 @@ function Skeleton() {
 }
 function App() {
   const settings = useScene();
+  const { today } = useReadingWindow();
   const [token, setToken] = useState(
     () => location.hash.match(/^#reset=([a-f0-9]{64})$/)?.[1],
   );
@@ -51,13 +52,12 @@ function App() {
   const [cursor, setCursor] = useState(localStorage.cursor !== "off");
   const [user, login] = useState(),
     [page, go] = useState(0),
-    [day, select] = useState(iso()),
+    [day, select] = useState(null),
     [period, change] = useState("daily"),
     [item, edit] = useState(null);
   const [result, set] = useState(null),
     [version, refresh] = useState(0),
-    [toast, show] = useState(null),
-    [today, tick] = useState(iso());
+    [toast, show] = useState(null);
   function notify(message, error = false) {
     show({ message, error });
   }
@@ -72,7 +72,7 @@ function App() {
     login(null);
     set(null);
     go(0);
-    select(iso());
+    select(null);
     change("daily");
     edit(null);
   }
@@ -88,16 +88,15 @@ function App() {
       notify("Please sign in again.", true);
     };
     window.addEventListener("expired", expire);
-    const timer = setInterval(() => tick(iso()), 30000);
+
     return () => {
-      clearInterval(timer);
       window.removeEventListener("expired", expire);
     };
   }, []);
   useEffect(() => {
     localStorage.cursor = cursor ? "on" : "off";
   }, [cursor]);
-  const date = page ? day : today,
+  const date = page ? (day ?? today) : today,
     mode = page ? period : "daily",
     key = [page, date, mode, version].join("/");
   useEffect(() => {
@@ -151,7 +150,7 @@ function App() {
         <UnitsProvider>
           <main className="wrap py-6 sm:py-9">
             {page === 1 && (
-              <Controls {...{ period, change, day, select, edit }} />
+              <Controls day={date} {...{ period, change, select, edit }} />
             )}
             {result?.key !== key ? (
               <Skeleton />

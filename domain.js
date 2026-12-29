@@ -10,9 +10,9 @@ export const windows = [
   "13:00–18:59",
   "19:00–23:59",
 ];
+export const slotHours = [5, 9, 13, 19];
 export function currentSlot(date = new Date()) {
-  const h = date.getHours();
-  return h < 5 ? -1 : h < 9 ? 0 : h < 13 ? 1 : h < 19 ? 2 : 3;
+  return slotHours.findLastIndex((hour) => date.getHours() >= hour);
 }
 export function slotError(day, slot, original, now = new Date()) {
   if (day !== iso(now) || (original?.day === day && original.slot === slot))
