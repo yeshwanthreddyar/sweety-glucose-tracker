@@ -5,7 +5,7 @@ import { once } from "node:events";
 import assert from "node:assert/strict";
 import { connect } from "../db.js";
 import { createApp } from "../api.js";
-import { iso } from "../domain.js";
+import { iso, currentSlot } from "../domain.js";
 import { mkdirSync } from "node:fs";
 delete process.env.TEST_DATABASE_URL;
 const db = await connect(true);
@@ -69,24 +69,41 @@ try {
       [iso(date), 95 + (i % 8), 132 + (i % 19), 110 + (i % 15), 124 - (i % 13)],
     );
   }
-  for (const value of [94, 138, 122]) {
-    await page.locator(".empty").first().click();
-    await page.fill("[name=value]", String(value));
-    await click("Save reading");
-    await page
-      .getByRole("button", { name: new RegExp(String(value)) })
-      .waitFor();
-  }
+  const active = currentSlot();
+  for (let slot = 0; slot < active; slot++)
+    await db.query(
+      "insert into readings(patient,day,slot,value) values(1,$1,$2,$3)",
+      [iso(), slot, [94, 138, 122][slot]],
+    );
+  await page.reload();
+  await page.waitForSelector(".tile");
   await scene("Morning");
   await page.locator(".toast").waitFor({ state: "hidden" });
   await shot("daily");
   await page.mouse.move(300, 300);
   assert.ok(await page.locator(".blob").count(), "glass cursor missing");
-  await page.locator(".empty").click();
+  if (active < 0) {
+    await click("Reports");
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    await page.fill(".picker", iso(yesterday));
+    await click("Add reading");
+  } else {
+    assert.equal(await page.locator(".empty:enabled").count(), 1);
+    await page.locator(".empty:enabled").click();
+    assert.equal(await page.locator("input[name=slot]:enabled").count(), 1);
+  }
   await click("Save reading");
   await page.getByText("Please enter a glucose value.").first().waitFor();
   await shot("validation");
-  await page.keyboard.press("Escape");
+  if (active >= 0) {
+    await page.fill("[name=value]", "113");
+    await click("Save reading");
+    await page.locator(".tile").filter({ hasText: "113" }).waitFor();
+  } else {
+    await page.keyboard.press("Escape");
+    await click("Dashboard");
+  }
   await scene("Sunset");
   await page.setViewportSize({ width: 1280, height: 740 });
   await page.mouse.wheel(0, 800);

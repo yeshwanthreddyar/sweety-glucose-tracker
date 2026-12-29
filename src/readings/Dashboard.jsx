@@ -6,7 +6,8 @@ import { Scene, Waves } from "../common/Art";
 import Weekly from "./Weekly";
 import { Value } from "../common/Units";
 import List, { RangeLabel, Safety } from "./List";
-import { slots } from "../../domain";
+import { useReadingWindow } from "./useWindow";
+import { slots, windows } from "../../domain";
 function Ring({ count }) {
   return (
     <div
@@ -57,14 +58,15 @@ function Ring({ count }) {
     </div>
   );
 }
-function Tile({ slot, r, open }) {
+function Tile({ slot, r, open, active }) {
+  const locked = !r && slot !== active;
   const reduced = useReducedMotion(),
     x = useMotionValue(0),
     y = useMotionValue(0);
   const rotateX = useSpring(x),
     rotateY = useSpring(y);
   function tilt(e) {
-    if (reduced || e.pointerType !== "mouse") return;
+    if (locked || reduced || e.pointerType !== "mouse") return;
     const b = e.currentTarget.getBoundingClientRect();
     x.set((0.5 - (e.clientY - b.top) / b.height) * 9);
     y.set(((e.clientX - b.left) / b.width - 0.5) * 9);
@@ -73,7 +75,8 @@ function Tile({ slot, r, open }) {
     <motion.button
       className={"glass tile s" + slot + (!r ? " empty" : "")}
       style={{ rotateX, rotateY, transformPerspective: 800 }}
-      whileHover={reduced ? {} : { y: -4 }}
+      disabled={locked}
+      whileHover={locked || reduced ? {} : { y: -4 }}
       onPointerMove={tilt}
       onPointerLeave={() => {
         x.set(0);
@@ -86,6 +89,7 @@ function Tile({ slot, r, open }) {
         {r && <Check className="tick" size={22} />}
       </div>
       <span>{slots[slot]}</span>
+      <small>{windows[slot]}</small>
       {r ? (
         <>
           <div>
@@ -95,6 +99,12 @@ function Tile({ slot, r, open }) {
           </div>
           <RangeLabel value={r.value} />
         </>
+      ) : locked ? (
+        <span className="locked">
+          {slot < active
+            ? "Window closed"
+            : "Opens at " + windows[slot].slice(0, 5)}
+        </span>
       ) : (
         <span className="add">
           <Plus size={18} />
@@ -106,9 +116,8 @@ function Tile({ slot, r, open }) {
 }
 export default function Dashboard({ summary, greeting, name, data, edit }) {
   const { count, readings, start } = data;
-  const missing = slots.findIndex(
-    (_, s) => !readings.some((r) => r.slot === s),
-  );
+  const { active } = useReadingWindow();
+  const logged = readings.find((r) => r.slot === active);
   return (
     <>
       <section className="glass hero">
@@ -127,20 +136,20 @@ export default function Dashboard({ summary, greeting, name, data, edit }) {
             {greeting}, {name.split(" ")[0]}!
           </h1>
           <p>
-            {count === 4
-              ? "All four readings logged for today."
-              : count === 3
-                ? "Just one more reading to complete your day."
-                : count
-                  ? 4 - count + " readings left for today."
-                  : "Start your day with your first reading."}
+            {active < 0
+              ? "Logging opens at 05:00."
+              : slots[active] +
+                (logged ? " logged" : " is open") +
+                " · " +
+                windows[active]}
           </p>
           <button
             className="primary mt-5"
-            onClick={() => edit({ day: start, slot: Math.max(0, missing) })}
+            disabled={active < 0}
+            onClick={() => edit(logged || { day: start, slot: active })}
           >
-            <Plus />
-            Add reading
+            {!logged && <Plus />}
+            {logged ? "Edit reading" : "Add reading"}
           </button>
         </div>
         <Ring count={count} />
@@ -152,6 +161,7 @@ export default function Dashboard({ summary, greeting, name, data, edit }) {
           return (
             <Tile
               key={s}
+              active={active}
               slot={i}
               r={r}
               open={() => edit(r || { day: start, slot: i })}

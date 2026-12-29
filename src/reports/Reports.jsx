@@ -7,16 +7,22 @@ import {
   ListChecks,
   Plus,
 } from "lucide-react";
+import { useReadingWindow } from "../readings/useWindow";
 import { iso } from "../../domain";
 import { exportURL } from "../service";
 import { Value } from "../common/Units";
 import List, { Empty, Safety } from "../readings/List";
 export function Controls({ period, change, day, select, edit }) {
+  const { today, active } = useReadingWindow();
   return (
     <>
       <div className="row mb-6">
         <h1>Reports</h1>
-        <button className="primary" onClick={() => edit({ day, slot: 0 })}>
+        <button
+          className="primary"
+          disabled={today === day && active < 0}
+          onClick={() => edit({ day, slot: today === day ? active : 0 })}
+        >
           <Plus />
           Add reading
         </button>

@@ -767,3 +767,28 @@ dialog {
     display: none;
   }
 }
+.tile:disabled,
+.segment:has(:disabled) {
+  cursor: not-allowed;
+  opacity: 1;
+}
+.tile:disabled:hover {
+  box-shadow: var(--shadow);
+}
+.tile:disabled {
+  outline-color: var(--line);
+}
+.locked,
+.segment:has(:disabled) {
+  color: var(--muted);
+  font-weight: 450;
+}
+.locked {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  font-size: 13px;
+}
+.segment:has(:disabled) {
+  background: #7080950e;
+}

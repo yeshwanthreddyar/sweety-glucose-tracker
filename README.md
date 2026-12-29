@@ -22,7 +22,7 @@ docker compose exec api npm run migrate
 docker compose exec api npm run seed
 ```
 
-Open http://localhost:8080 and sign in as `demo@example.com` with DEMO_PASSWORD. Run the seed once on an empty demo account. It inserts 247 synthetic readings across 62 days and refuses to overwrite an existing user. Nginx serves the React build and proxies /api to Express. PostgreSQL 16 and Redis 7 use named volumes. `docker compose logs -f api` shows development reset links and reminder logs. Stop with `docker compose down`. The Compose passwords, HTTP and development mode are for local testing only.
+Open http://localhost:8080 and sign in as `demo@example.com` with DEMO_PASSWORD. Run the seed once on an empty demo account. It inserts 61 full days of synthetic readings plus earlier slots from today and refuses to overwrite an existing user. Nginx serves the React build and proxies /api to Express. PostgreSQL 16 and Redis 7 use named volumes. `docker compose logs -f api` shows development reset links and reminder logs. Stop with `docker compose down`. The Compose passwords, HTTP and development mode are for local testing only.
 
 ### Local development
 
@@ -64,6 +64,7 @@ Open http://localhost:3000. For hot reload keep the backend running, set APP_URL
 ## Notes
 
 - Versioned Knex migrations run on PostgreSQL at startup and via the migrate script. Embedded PGlite uses the same migration statements with a separate transactional ledger, one process at a time. Existing readings receive migration-time timestamps because earlier versions had no audit dates.
+- Today’s new entries use the server clock in TZ. Fasting is 05:00–08:59, breakfast 09:00–12:59, lunch 13:00–18:59 and dinner 19:00–23:59. New entries close 00:00–04:59. Scene overrides do not affect these windows. Existing entries can be corrected in place, and past dates support backfilling. Opening the form does not reserve a slot.
 - Each account has four unique date/slot combinations per day. Full-day errors take precedence over duplicates. Opening a tile shows its details and edit form. Deletion and discarding modified forms require confirmation. Notes allow 200 characters and up to 12 comma-separated tags of 40 characters each. Tag filtering affects the list, not statistics or exports.
 - Input and storage use whole mg/dl, 40–600. The display toggle divides by 18 for mmol/L and rounds to one decimal. The editor previews conversion. Labels outside 70–180 mg/dl are informational. Keep device and server calendar zones aligned.
 - Auto uses local time. Morning begins at 05:00, Day at noon, Sunset at 17:00 and Night at 20:00. The manual override lasts for the tab session. Scroll blends toward the next scene, capped at 48%. Reduced motion disables decorative movement. The pointer button restores the native cursor.

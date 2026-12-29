@@ -5,7 +5,7 @@ import pinoHttp from "pino-http";
 import { auth } from "./server/auth.js";
 import { reports, fields } from "./server/reports.js";
 import { problem, check, schemas as s } from "./server/validation.js";
-import { slots } from "./domain.js";
+import { slots, slotError } from "./domain.js";
 const logger = pino({
   level: process.env.LOG_LEVEL || "info",
   redact: {
@@ -92,6 +92,8 @@ export function createApp(db, secret) {
     );
     if (existing.length === 4)
       throw problem(409, "You can add only 4 readings per day.", "DAY_FULL");
+    const locked = slotError(day, slot, req.reading);
+    if (locked) throw problem(409, locked, "SLOT_CLOSED");
     try {
       const args = [req.uid, day, slot, Number(value), notes, tags];
       const [result] = id
@@ -141,19 +143,17 @@ export function createApp(db, secret) {
           : 500;
     if (status === 500)
       req.log.error({ kind: err.name, code: err.code }, "Request failed");
-    res
-      .status(status)
-      .json({
-        error: {
-          code:
-            err.publicCode || (status === 500 ? "INTERNAL" : "INVALID_REQUEST"),
-          message: err.publicCode
-            ? err.message
-            : status === 500
-              ? "Unable to process request."
-              : "Invalid JSON body.",
-        },
-      });
+    res.status(status).json({
+      error: {
+        code:
+          err.publicCode || (status === 500 ? "INTERNAL" : "INVALID_REQUEST"),
+        message: err.publicCode
+          ? err.message
+          : status === 500
+            ? "Unable to process request."
+            : "Invalid JSON body.",
+      },
+    });
   });
   return app;
 }

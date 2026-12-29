@@ -1,6 +1,6 @@
 import { connect } from "./db.js";
 import bcrypt from "bcryptjs";
-import { iso } from "./domain.js";
+import { iso, currentSlot } from "./domain.js";
 const password = process.env.DEMO_PASSWORD;
 if (!password || password.length < 8 || Buffer.byteLength(password) > 72)
   throw Error("Set DEMO_PASSWORD (8 characters minimum, 72 bytes maximum)");
@@ -18,7 +18,11 @@ try {
   for (let i = 0; i < 62; i++) {
     const date = new Date();
     date.setDate(date.getDate() - i);
-    for (let slot = 0; slot < (i ? 4 : 3); slot++) {
+    for (
+      let slot = 0;
+      slot < (i ? 4 : Math.max(0, currentSlot(date)));
+      slot++
+    ) {
       const n = params.length;
       params.push(
         iso(date),

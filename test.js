@@ -5,7 +5,30 @@ import assert from "node:assert/strict";
 import request from "supertest";
 import { connect } from "./db.js";
 import { createApp } from "./api.js";
-import { range, validate } from "./domain.js";
+import { range, validate, currentSlot, slotError, iso } from "./domain.js";
+test("time boundaries, corrections and backfills", () => {
+  for (const [h, m, expected] of [
+    [0, 0, -1],
+    [4, 59, -1],
+    [5, 0, 0],
+    [8, 59, 0],
+    [9, 0, 1],
+    [12, 59, 1],
+    [13, 0, 2],
+    [18, 59, 2],
+    [19, 0, 3],
+    [23, 59, 3],
+  ]) {
+    const now = new Date(2026, 5, 8, h, m),
+      day = iso(now);
+    assert.equal(currentSlot(now), expected);
+    for (let slot = 0; slot < 4; slot++) {
+      assert.equal(!slotError(day, slot, null, now), slot === expected);
+      assert.equal(slotError(day, slot, { day, slot }, now), undefined);
+      assert.equal(slotError("2026-06-07", slot, null, now), undefined);
+    }
+  }
+});
 test("calendar boundaries and input errors", () => {
   assert.deepEqual(range("2024-03-10", "monthly"), [
     "2024-02-01",
@@ -49,9 +72,19 @@ test("private reading lifecycle and aggregation", async (t) => {
     .post("/api/register")
     .send({ ...account, email: "b@example.org" })
     .expect(200);
+  const closed = { day: iso(), value: 103, slot: (currentSlot() + 1) % 4 };
+  await a
+    .post("/api/readings")
+    .send(closed)
+    .expect(409)
+    .expect((r) => assert.equal(r.body.error.code, "SLOT_CLOSED"));
   const {
     body: { id },
   } = await a.post("/api/readings").send(data).expect(200);
+  await a
+    .put("/api/readings/" + id)
+    .send(closed)
+    .expect(409);
   await b
     .delete("/api/readings/" + id)
     .send({})

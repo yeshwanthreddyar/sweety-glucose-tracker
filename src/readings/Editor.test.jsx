@@ -64,7 +64,7 @@ it.each([
   saveReading.mockRejectedValueOnce(Error(message));
   const { input, submit, saved } = setup();
   const user = userEvent.setup();
-  await user.click(screen.getByLabelText("After lunch"));
+  await user.click(screen.getByLabelText(/After lunch/));
   await user.type(input, "120");
   await user.click(submit);
   expect(await screen.findByText(message)).toBeTruthy();
@@ -81,4 +81,31 @@ it("submits a valid boundary reading with Enter", async () => {
   const { input, saved } = setup();
   await userEvent.type(input, "600{Enter}");
   expect(saved).toHaveBeenCalledWith("2025-02-01", "Reading added");
+});
+// Simulating the clock also verifies that past dates unlock all four slots.
+it.each([
+  [4, -1],
+  [5, 0],
+  [9, 1],
+  [13, 2],
+  [19, 3],
+])("limits the form at hour %i", (hour, allowed) => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date(2026, 2, 9, hour, 0));
+    render(<Editor item={{ day: "2026-03-09", slot: 0 }} />);
+    const choices = screen.getAllByRole("radio");
+    choices.forEach((input, index) =>
+      expect(input.disabled).toBe(index !== allowed),
+    );
+    expect(screen.getByRole("button", { name: "Save reading" }).disabled).toBe(
+      allowed === -1,
+    );
+    fireEvent.change(screen.getByLabelText("Date"), {
+      target: { value: "2026-03-08" },
+    });
+    expect(choices.every((input) => !input.disabled)).toBe(true);
+  } finally {
+    vi.useRealTimers();
+  }
 });

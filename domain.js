@@ -4,6 +4,24 @@ export const slots = [
   "After lunch",
   "After dinner",
 ];
+export const windows = [
+  "05:00–08:59",
+  "09:00–12:59",
+  "13:00–18:59",
+  "19:00–23:59",
+];
+export function currentSlot(date = new Date()) {
+  const h = date.getHours();
+  return h < 5 ? -1 : h < 9 ? 0 : h < 13 ? 1 : h < 19 ? 2 : 3;
+}
+export function slotError(day, slot, original, now = new Date()) {
+  if (day !== iso(now) || (original?.day === day && original.slot === slot))
+    return;
+  const active = currentSlot(now);
+  if (active === -1) return "Today’s readings open at 05:00.";
+  if (slot !== active)
+    return "Only " + slots[active] + " is open now (" + windows[active] + ").";
+}
 export function iso(d = new Date()) {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
     .toISOString()

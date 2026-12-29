@@ -2,11 +2,13 @@ import React, { useEffect, useRef, useState } from "react";
 import { useMetric, display } from "../common/Units";
 import Cursor from "../common/Cursor";
 import { X } from "lucide-react";
-import { slots, validate, iso } from "../../domain";
+import { useReadingWindow } from "./useWindow";
+import { slots, validate, iso, windows, slotError } from "../../domain";
 import { saveReading, deleteReading } from "../service";
 export default function Editor({ item, close, saved, notify, toast, cursor }) {
   const ref = useRef(null),
-    [slot, choose] = useState(item.slot),
+    [selected, choose] = useState(item.slot),
+    [date, setDate] = useState(item.day),
     [error, fail] = useState(""),
     [busy, set] = useState(false);
   useEffect(() => {
@@ -18,6 +20,11 @@ export default function Editor({ item, close, saved, notify, toast, cursor }) {
   const metric = useMetric(),
     [value, enter] = useState(String(item.value ?? "")),
     [dirty, mark] = useState(false);
+  const { active, today } = useReadingWindow();
+  const existing = item.id && item.day === date;
+  const restricted = date === today;
+  const slot =
+    restricted && !(existing && selected === item.slot) ? active : selected;
   function cancel() {
     if (!busy && (!dirty || window.confirm("Discard unsaved changes?")))
       close();
@@ -30,7 +37,9 @@ export default function Editor({ item, close, saved, notify, toast, cursor }) {
     e.preventDefault();
     const { day, notes, tags } = Object.fromEntries(new FormData(e.target));
     if (!item.remove) {
-      const reason = validate(day, slot, value);
+      const reason =
+        slotError(day, slot, item.id ? item : null) ||
+        validate(day, slot, value);
       if (reason) return invalid(reason);
     }
     set(true);
@@ -113,7 +122,11 @@ export default function Editor({ item, close, saved, notify, toast, cursor }) {
                 type="date"
                 name="day"
                 max={iso()}
-                defaultValue={item.day}
+                value={date}
+                onChange={(e) => {
+                  setDate(e.target.value);
+                  if (e.target.value === item.day) choose(item.slot);
+                }}
                 required
               />
             </label>
@@ -126,15 +139,28 @@ export default function Editor({ item, close, saved, notify, toast, cursor }) {
                       className="sr-only"
                       type="radio"
                       name="slot"
+                      disabled={
+                        restricted &&
+                        i !== active &&
+                        !(existing && i === item.slot)
+                      }
                       value={i}
                       checked={slot === i}
                       onChange={() => choose(i)}
                     />
                     {s}
+                    <small className="block">{windows[i]}</small>
                   </label>
                 ))}
               </div>
             </fieldset>
+            {restricted && (
+              <p className="text-sm mt-2">
+                {active < 0
+                  ? "New readings open at 05:00."
+                  : "Open now: " + slots[active] + " · " + windows[active]}
+              </p>
+            )}
             <label>
               Glucose value
               <div className="relative">
@@ -188,7 +214,10 @@ export default function Editor({ item, close, saved, notify, toast, cursor }) {
           <button type="button" disabled={busy} onClick={cancel}>
             Cancel
           </button>
-          <button disabled={busy} className="primary flex-1">
+          <button
+            disabled={busy || (!item.remove && slot < 0)}
+            className="primary flex-1"
+          >
             {busy
               ? "Working…"
               : item.remove
