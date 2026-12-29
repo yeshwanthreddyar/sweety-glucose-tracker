@@ -5,9 +5,45 @@ services:
       POSTGRES_USER: sweety
       POSTGRES_PASSWORD: sweety
       POSTGRES_DB: sweety
-    ports:
-      - "127.0.0.1:5432:5432"
-    volumes:
-      - glucose:/var/lib/postgresql/data
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["glucose:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U sweety"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: ["queue:/data"]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      DATABASE_URL: postgres://sweety:sweety@db:5432/sweety
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-}
+      NODE_ENV: development
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      PORT: 3000
+      APP_URL: http://localhost:8080
+      TRUST_PROXY: 1
+      TZ: ${TZ:-Asia/Kolkata}
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+  client:
+    build:
+      context: .
+      dockerfile: Dockerfile.client
+    depends_on: [api]
+    ports: ["127.0.0.1:8080:80"]
 volumes:
   glucose:
+  queue:
