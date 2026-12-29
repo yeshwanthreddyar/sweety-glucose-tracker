@@ -96,11 +96,17 @@ it.each([
     render(<Editor item={{ day: "2026-03-09", slot: 0 }} />);
     const choices = screen.getAllByRole("radio");
     choices.forEach((input, index) =>
-      expect(input.disabled).toBe(index !== allowed),
+      expect(input.disabled).toBe(index > allowed),
     );
     expect(screen.getByRole("button", { name: "Save reading" }).disabled).toBe(
       allowed === -1,
     );
+    if (hour === 13) {
+      expect(choices[0].checked).toBe(true);
+      fireEvent.click(choices[2]);
+      fireEvent.click(choices[0]);
+      expect(choices[0].checked).toBe(true);
+    }
     fireEvent.change(screen.getByLabelText("Date"), {
       target: { value: "2026-03-08" },
     });

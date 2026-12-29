@@ -4,13 +4,10 @@ export const slots = [
   "After lunch",
   "After dinner",
 ];
-export const windows = [
-  "05:00–08:59",
-  "09:00–12:59",
-  "13:00–18:59",
-  "19:00–23:59",
-];
 export const slotHours = [5, 9, 13, 19];
+export const windows = slotHours.map(
+  (hour) => String(hour).padStart(2, "0") + ":00",
+);
 export function currentSlot(date = new Date()) {
   return slotHours.findLastIndex((hour) => date.getHours() >= hour);
 }
@@ -19,8 +16,7 @@ export function slotError(day, slot, original, now = new Date()) {
     return;
   const active = currentSlot(now);
   if (active === -1) return "Today’s readings open at 05:00.";
-  if (slot !== active)
-    return "Only " + slots[active] + " is open now (" + windows[active] + ").";
+  if (slot > active) return slots[slot] + " opens at " + windows[slot] + ".";
 }
 export function iso(d = new Date()) {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000)

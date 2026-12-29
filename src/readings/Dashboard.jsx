@@ -59,7 +59,7 @@ function Ring({ count }) {
   );
 }
 function Tile({ slot, r, open, active }) {
-  const locked = !r && slot !== active;
+  const locked = !r && slot > active;
   const reduced = useReducedMotion(),
     x = useMotionValue(0),
     y = useMotionValue(0);
@@ -89,7 +89,7 @@ function Tile({ slot, r, open, active }) {
         {r && <Check className="tick" size={22} />}
       </div>
       <span>{slots[slot]}</span>
-      <small>{windows[slot]}</small>
+      <small>From {windows[slot]}</small>
       {r ? (
         <>
           <div>
@@ -100,11 +100,7 @@ function Tile({ slot, r, open, active }) {
           <RangeLabel value={r.value} />
         </>
       ) : locked ? (
-        <span className="locked">
-          {slot < active
-            ? "Window closed"
-            : "Opens at " + windows[slot].slice(0, 5)}
-        </span>
+        <span className="locked">Opens at {windows[slot]}</span>
       ) : (
         <span className="add">
           <Plus size={18} />
@@ -117,7 +113,10 @@ function Tile({ slot, r, open, active }) {
 export default function Dashboard({ summary, greeting, name, data, edit }) {
   const { count, readings, start } = data;
   const { active } = useReadingWindow();
-  const logged = readings.find((r) => r.slot === active);
+  const missing = slots.findLastIndex(
+    (_, i) => i <= active && !readings.some((r) => r.slot === i),
+  );
+  const logged = missing < 0 && readings.find((r) => r.slot === active);
   return (
     <>
       <section className="glass hero">
@@ -138,15 +137,15 @@ export default function Dashboard({ summary, greeting, name, data, edit }) {
           <p>
             {active < 0
               ? "Logging opens at 05:00."
-              : slots[active] +
+              : slots[logged ? active : missing] +
                 (logged ? " logged" : " is open") +
-                " · " +
-                windows[active]}
+                " · From " +
+                windows[logged ? active : missing]}
           </p>
           <button
             className="primary mt-5"
             disabled={active < 0}
-            onClick={() => edit(logged || { day: start, slot: active })}
+            onClick={() => edit(logged || { day: start, slot: missing })}
           >
             {!logged && <Plus />}
             {logged ? "Edit reading" : "Add reading"}

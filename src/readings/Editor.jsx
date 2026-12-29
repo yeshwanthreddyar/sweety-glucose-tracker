@@ -24,7 +24,9 @@ export default function Editor({ item, close, saved, notify, toast, cursor }) {
   const existing = item.id && item.day === date;
   const restricted = date === today;
   const slot =
-    restricted && !(existing && selected === item.slot) ? active : selected;
+    restricted && selected > active && !(existing && selected === item.slot)
+      ? active
+      : selected;
   function cancel() {
     if (!busy && (!dirty || window.confirm("Discard unsaved changes?")))
       close();
@@ -141,7 +143,7 @@ export default function Editor({ item, close, saved, notify, toast, cursor }) {
                       name="slot"
                       disabled={
                         restricted &&
-                        i !== active &&
+                        i > active &&
                         !(existing && i === item.slot)
                       }
                       value={i}
@@ -149,7 +151,7 @@ export default function Editor({ item, close, saved, notify, toast, cursor }) {
                       onChange={() => choose(i)}
                     />
                     {s}
-                    <small className="block">{windows[i]}</small>
+                    <small className="block">From {windows[i]}</small>
                   </label>
                 ))}
               </div>
@@ -158,7 +160,7 @@ export default function Editor({ item, close, saved, notify, toast, cursor }) {
               <p className="text-sm mt-2">
                 {active < 0
                   ? "New readings open at 05:00."
-                  : "Open now: " + slots[active] + " · " + windows[active]}
+                  : "You can log the current slot or any missed earlier slot."}
               </p>
             )}
             <label>

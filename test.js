@@ -23,7 +23,7 @@ test("time boundaries, corrections and backfills", () => {
       day = iso(now);
     assert.equal(currentSlot(now), expected);
     for (let slot = 0; slot < 4; slot++) {
-      assert.equal(!slotError(day, slot, null, now), slot === expected);
+      assert.equal(!slotError(day, slot, null, now), slot <= expected);
       assert.equal(slotError(day, slot, { day, slot }, now), undefined);
       assert.equal(slotError("2026-06-07", slot, null, now), undefined);
     }
@@ -72,19 +72,32 @@ test("private reading lifecycle and aggregation", async (t) => {
     .post("/api/register")
     .send({ ...account, email: "b@example.org" })
     .expect(200);
-  const closed = { day: iso(), value: 103, slot: (currentSlot() + 1) % 4 };
-  await a
-    .post("/api/readings")
-    .send(closed)
-    .expect(409)
-    .expect((r) => assert.equal(r.body.error.code, "SLOT_CLOSED"));
+  await t.test(
+    "at 14:00 missed fasting is allowed but dinner is locked",
+    async (clock) => {
+      clock.mock.method(Date.prototype, "getHours", () => 14);
+      const morning = { day: iso(), value: 103, slot: 0 };
+      const dinner = { ...morning, slot: 3 };
+      const { body } = await a.post("/api/readings").send(morning).expect(200);
+      assert.equal(body.slot, 0);
+      await a
+        .post("/api/readings")
+        .send(dinner)
+        .expect(409)
+        .expect((r) => assert.equal(r.body.error.code, "SLOT_CLOSED"));
+      await a
+        .put("/api/readings/" + body.id)
+        .send(dinner)
+        .expect(409);
+      await a
+        .delete("/api/readings/" + body.id)
+        .send({})
+        .expect(200);
+    },
+  );
   const {
     body: { id },
   } = await a.post("/api/readings").send(data).expect(200);
-  await a
-    .put("/api/readings/" + id)
-    .send(closed)
-    .expect(409);
   await b
     .delete("/api/readings/" + id)
     .send({})

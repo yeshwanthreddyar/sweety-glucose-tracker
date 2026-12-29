@@ -12,15 +12,15 @@ A personal glucose log built with React, Tailwind, Framer Motion, Recharts, Expr
 
 At midnight, the dashboard automatically starts a new day at **0/4**. Yesterday’s readings stay in Reports. You don’t need to refresh the page, run the seed again or reset the database.
 
-| Local time | Slot open for new readings today |
+| Local time | Slots available for today |
 |---|---|
 | 00:00–04:59 | Closed overnight |
 | 05:00–08:59 | Morning (fasting) |
-| 09:00–12:59 | After breakfast |
-| 13:00–18:59 | After lunch |
-| 19:00–23:59 | After dinner |
+| 09:00–12:59 | Morning and after breakfast |
+| 13:00–18:59 | Morning, after breakfast and after lunch |
+| 19:00–23:59 | All four slots |
 
-Each slot opens automatically and accepts one reading. If the tab was asleep, Sweety checks the time when you return. Sign in again if your two-hour session has expired.
+Each slot opens automatically and stays available until midnight. At 14:00 you can add a missed morning reading, but dinner stays locked until 19:00. Each slot accepts one reading. If the tab was asleep, Sweety checks the time when you return. Sign in again if your two-hour session has expired.
 
 The greeting follows the visual scene. For example, at 09:30 you can see “Good morning” while **After breakfast** is open. Changing the scene never changes the reading schedule.
 
@@ -80,6 +80,9 @@ Open http://localhost:3000. For hot reload keep the backend running, set APP_URL
 - `npm run reset -- --confirm` **deletes all local Sweety users, readings and reminders**. It requires explicit development mode and embedded storage or a localhost database. Back up first. Rerun the seed only if desired.
 
 ## Notes
+
+- New readings for today are cumulative. Once a slot opens, you can fill it until midnight. The API checks the time on save, including when moving an existing reading. The dashboard suggests the latest unfilled slot that has opened.
+- The Compose CI job builds both images and checks the web client, sign-in, reading changes, persistence across an API restart, CSV export and the Redis schedule using temporary data.
 
 - Versioned Knex migrations run on PostgreSQL at startup and via the migrate script. Embedded PGlite uses the same migration statements with a separate transactional ledger, one process at a time. Existing readings receive migration-time timestamps because earlier versions had no audit dates.
 - Each account has four unique date/slot combinations per day. Full-day errors take precedence over duplicates. Opening a tile shows its details and edit form. Deletion and discarding modified forms require confirmation. Notes allow 200 characters and up to 12 comma-separated tags of 40 characters each. Tag filtering affects the list, not statistics or exports.

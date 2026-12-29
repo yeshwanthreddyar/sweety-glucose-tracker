@@ -91,7 +91,10 @@ try {
   } else {
     assert.equal(await page.locator(".empty:enabled").count(), 1);
     await page.locator(".empty:enabled").click();
-    assert.equal(await page.locator("input[name=slot]:enabled").count(), 1);
+    assert.equal(
+      await page.locator("input[name=slot]:enabled").count(),
+      active + 1,
+    );
   }
   await click("Save reading");
   await page.getByText("Please enter a glucose value.").first().waitFor();
