@@ -9,7 +9,7 @@ try {
   const {
     rows: [user],
   } = await db.query(
-    "insert into users(name,email,hash) values('Maya Patel','demo@example.com',$1) on conflict do nothing returning id",
+    "insert into users(name,email,hash) values('Yeshwanth Reddy','demo@example.com',$1) on conflict do nothing returning id",
     [await bcrypt.hash(password, 12)],
   );
   if (!user) throw Error("Demo account already exists");
