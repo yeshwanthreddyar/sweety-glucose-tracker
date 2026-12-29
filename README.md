@@ -8,6 +8,24 @@ A personal glucose log built with React, Tailwind, Framer Motion, Recharts, Expr
 
 [Sign in](screenshots/login.png) · [Editor](screenshots/validation.png) · [Monthly report](screenshots/monthly.png) · [Mobile dashboard](screenshots/mobile.png) · [Mobile reports](screenshots/mobile-reports.png)
 
+## Daily reset and reading times
+
+At midnight, the dashboard automatically starts a new day at **0/4**. Yesterday’s readings stay in Reports. You don’t need to refresh the page, run the seed again or reset the database.
+
+| Local time | Slot open for new readings today |
+|---|---|
+| 00:00–04:59 | Closed overnight |
+| 05:00–08:59 | Morning (fasting) |
+| 09:00–12:59 | After breakfast |
+| 13:00–18:59 | After lunch |
+| 19:00–23:59 | After dinner |
+
+Each slot opens automatically and accepts one reading. If the tab was asleep, Sweety checks the time when you return. Sign in again if your two-hour session has expired.
+
+The greeting follows the visual scene. For example, at 09:30 you can see “Good morning” while **After breakfast** is open. Changing the scene never changes the reading schedule.
+
+You can correct existing readings or select a past date in Reports to add a missed entry. The browser uses your device clock, and the API checks the server clock when you save. Set `TZ` to match your device’s time zone.
+
 ## Setup
 
 Copy `.env.example` to `.env` with `Copy-Item .env.example .env` in PowerShell or `cp .env.example .env` on macOS/Linux. Keep this file private. Set a random JWT_SECRET (generate with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`) and choose a DEMO_PASSWORD of at least 8 characters and at most 72 bytes.
@@ -64,8 +82,6 @@ Open http://localhost:3000. For hot reload keep the backend running, set APP_URL
 ## Notes
 
 - Versioned Knex migrations run on PostgreSQL at startup and via the migrate script. Embedded PGlite uses the same migration statements with a separate transactional ledger, one process at a time. Existing readings receive migration-time timestamps because earlier versions had no audit dates.
-- At local midnight the dashboard switches to a fresh 0/4 day without deleting history. Slots update at their scheduled boundaries and when a sleeping tab resumes. An expired session still requires sign-in.
-- Today’s new entries use the server clock in TZ. Fasting is 05:00–08:59, breakfast 09:00–12:59, lunch 13:00–18:59 and dinner 19:00–23:59. New entries close 00:00–04:59. Scene overrides do not affect these windows. Existing entries can be corrected in place, and past dates support backfilling. Opening the form does not reserve a slot.
 - Each account has four unique date/slot combinations per day. Full-day errors take precedence over duplicates. Opening a tile shows its details and edit form. Deletion and discarding modified forms require confirmation. Notes allow 200 characters and up to 12 comma-separated tags of 40 characters each. Tag filtering affects the list, not statistics or exports.
 - Input and storage use whole mg/dl, 40–600. The display toggle divides by 18 for mmol/L and rounds to one decimal. The editor previews conversion. Labels outside 70–180 mg/dl are informational. Keep device and server calendar zones aligned.
 - Auto uses local time. Morning begins at 05:00, Day at noon, Sunset at 17:00 and Night at 20:00. The manual override lasts for the tab session. Scroll blends toward the next scene, capped at 48%. Reduced motion disables decorative movement. The pointer button restores the native cursor.
